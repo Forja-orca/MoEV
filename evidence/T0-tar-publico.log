@@ -25,3 +25,12 @@ TAR_UPLOAD_BLOCKED — los 4 servicios fallaron el round-trip sha256;
 errores EXACTOS de cada servicio listados arriba (disciplina de salida de T0).
 Canal de entrega vigente: carpeta GitHub review/v12 + partes descargables
 MOEV_REVIEW_part_01..04_of_04.md (8.007.971 B, sha 6ce432028f02ecb9…).
+
+RESOLUCIÓN (misma sesión, ronda 3): el canal durable quedó ABIERTO — el 403
+"Resource not accessible by integration" de iter-31 desapareció tras ampliar
+el operador el alcance del GitHub App. La carpeta UNA es
+github.com/Forja-orca/MoEV → review/v12 (+ RELEASE_NOTES.md y evidence/ en
+la raíz): serie de commits desde a5d770b hasta 9ca08c9c (historial del repo).
+El tar binario (25,143,904 B, sha 2d757021…) viaja por el ZIP del operador
+(MOEV_v12_completo.zip, 048999ab81edb666…): la API de Git transporta TEXTO,
+no binarios de 25 MB; su integridad queda sellada por sidecar + T2.

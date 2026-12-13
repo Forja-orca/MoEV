@@ -1,0 +1,19 @@
+=== T3-docs — ITERACIÓN 28 cerrada: LEDGER + RELEASE_NOTES actualizados ===
+fecha: 2026-12-13 (UTC)
+acciones:
+- LEDGER.md: entrada "Iteración 33" añadida (T0 TAR_UPLOAD_BLOCKED con error
+  exacto por servicio; T1_OK 4 partes por bytes ≤2,5 MB; T2
+  REVIEW_RECONSTRUYE_V12; canal público GitHub review/v12; ISS-8b cerrado).
+  Actualización LOCAL canónica; el push del LEDGER completo va con la
+  sincronización del árbol completo (fuera del alcance de iter-28).
+- RELEASE_NOTES.md: sección iter-33 añadida y PUBLICADA en la raíz de
+  github.com/Forja-orca/MoEV.
+- Publicado además en el repo: evidence/T0-tar-publico.log,
+  evidence/T1-review-package.log, evidence/T2-reconstruccion.log,
+  evidence/T3-docs.log (este fichero) y evidence/review-v12-MANIFEST.sha256
+  (553 entradas: 485 texto + 68 binarios).
+estado del taskbook ITERACIÓN 28:
+  T0 = TAR_UPLOAD_BLOCKED (documentado con errores exactos; salida prescrita)
+  T1 = T1_OK
+  T2 = REVIEW_RECONSTRUYE_V12
+  T3 = OK

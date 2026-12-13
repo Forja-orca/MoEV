@@ -26,11 +26,15 @@ dentro del paquete v12 — sha256
 - **Motor (iter-32, cerrado)**: ventana MBB W=2 s del handoff implementada y
   probada (rotation/mbb.rs + criterios a-d; suite moev-core 75/75 verdes;
   HANDOFF_CONTRACT §8.1).
-- **Integridad pública**: manifest con los 553 ficheros del paquete
-  (`evidence/review-v12-MANIFEST.sha256` = 485 texto + 68 binarios); tar
-  canónico v12 sellado por sidecar
+- **Integridad pública**: anclas clave en `evidence/review-v12-MANIFEST.sha256`
+  (tar v12, paquete .md, las 4 partes, ZIP del operador, LEDGER y
+  RELEASE_NOTES del paquete v12); el manifest ÍNTEGRO de 553 entradas viaja
+  DENTRO del paquete y se verifica con `sha256sum -c` (la copia íntegra no
+  se publica en git: la transcripción por el canal del agente introdujo
+  errores y fue retirada — ver el propio puntero y el bloque CORRECCIÓN en
+  `evidence/T3-docs.log`); tar canónico v12 sellado por sidecar
   (`2d7570216add593ed7d2c66c77c1f0665bee47ebfe97b888f1bc7aab400bc8e1`,
-  25.143.904 B; viaja en el ZIP del operador).
+  25.143.904 B; viaja en MOEV_v12_completo.zip del operador, sha 048999ab…).
 
 ## iter-32 (2026-12-13) — ISS-8b CERRADO: ventana MBB en el motor y en el contrato
 

@@ -17,3 +17,17 @@ estado del taskbook ITERACIÓN 28:
   T1 = T1_OK
   T2 = REVIEW_RECONSTRUYE_V12
   T3 = OK
+
+CORRECCIÓN (2026-12-13, misma sesión):
+- La copia ÍNTEGRA del manifest publicada en el repo
+  (evidence/review-v12-MANIFEST.sha256, commit feef5da) contenía ERRORES de
+  transcripción del canal del agente: 57.060 B en GitHub frente a los
+  56.975 B del canónico; hashes de longitud errónea y rutas truncadas en
+  fuzz/corpus. RETIRADA y sustituida por un PUNTERO con las anclas de
+  integridad cortas y verificables (tar v12, paquete .md, 4 partes, ZIP,
+  LEDGER y RELEASE_NOTES del paquete v12).
+- El manifest canónico íntegro (553 entradas, 56.975 B, sha256
+  f5b779126585e6ca7c4b23cc65448848d2b6a3673987d16720aaa7cff8ea3403) viaja
+  DENTRO del paquete (MOEV_v12_completo.zip) y se verifica en local con
+  sha256sum -c → 553/553 OK.
+- RELEASE_NOTES.md público corregido en el mismo sentido.

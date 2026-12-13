@@ -1,47 +1,52 @@
-# review/v12 — paquete de revisión MoEV iter-27 (v12), iter-28
+# review/v12 — paquete de revisión MoEV (iter-27, v12) + cierre ISS-8b (iter-32)
 
-UNA carpeta. El paquete completo de revisión del motor MoEV (v12, tar canónico
-`moev-iter27-canonico-20261213.tar.gz`) en 4 partes fijas por bytes.
+UNA carpeta con la revisión VERIFICABLE del motor MoEV v12 y el cierre del
+laboratorio de rotación fractal (ISS-8b: ventana make-before-break W = 2 s,
+en el motor y en el contrato).
 
-## Integridad
+## Contenido de ESTA carpeta
 
-| objeto | bytes | sha256 |
-|---|---|---|
-| tar canónico v12 (no subido: ver NOTA) | 25.143.904 | `2d7570216add593ed7d2c66c77c1f0665bee47ebfe97b888f1bc7aab400bc8e1` |
-| `MOEV_REVIEW_TODO.md` (unión de las 4 partes) | 8.007.971 | ver `_meta.json` / sidecar en la carpeta |
-| parte 01 | 2.001.993 | ver tabla de partes |
-| parte 02 | 2.001.993 | |
-| parte 03 | 2.001.992 | |
-| parte 04 | 2.001.993 | |
+| ruta | qué es |
+|---|---|
+| `moev-iter27-canonico-20261213.tar.gz.sha256` | sidecar que sella el sha256 del tar canónico v12 |
+| `evidence/T0-tar-publico.log` | cadena de subida pública (rondas 1-3: errores exactos por servicio + resolución por GitHub) |
+| `evidence/T1-review-package.log` | paquete en UN archivo (.md, 8.007.971 B, 485 bloques) + plan B en 4 partes fijas por bytes ≤2,5 MB |
+| `evidence/T2-reconstruccion.log` | VEREDICTO `REVIEW_RECONSTRUYE_V12` (485/485 texto byte-a-byte + 68/68 binarios por sha) + cadena de 4 partes |
+| `evidence/T3-docs.log` | cierre documental: LEDGER, RELEASE_NOTES, ISSUES, DECISIONES ADR-019, HANDOFF_CONTRACT §8.1 |
+| `evidence/T1-iss8b-mbb.log` | la ventana MBB en el motor: matemática implementada + 75/75 tests verdes |
+| `docs/ROTACION_FRACTAL.md` | el bucle E→B→A→D→C completo: admisión P-K, 2-elecciones, DRR por aporte, MBB, erasure RS |
+| `engine/rotation_mod.rs` | módulo `rotation/` del motor (piezas [A]/[B]/[D]/[C]) |
+| `engine/mbb.rs` | ISS-8b EN EL MOTOR: `MbbPlan` (validación demostrable), `MbbHandoff`, xorshift64\* sin dependencias |
+| `engine/rotation_iss8b_mbb.rs` | criterios de cierre ISS-8b (a-d) como tests de integración |
 
-Sidecar: `moev-iter27-canonico-20261213.tar.gz.sha256`.
-Mapa de integridad de los 553 ficheros del paquete (485 de texto + 68 binarios):
-`_meta.json` (sha256 por fichero, `pkg_sha` del tar, árbol).
+Rutas canónicas de los ficheros `engine/`: `crates/moev-core/src/rotation/mod.rs`,
+`crates/moev-core/src/rotation/mbb.rs`, `crates/moev-core/tests/rotation_iss8b_mbb.rs`.
 
-## Recomposición (verificada)
+## El paquete completo (viaja FUERA de git, por el canal del operador)
 
-1. Descarga las 4 partes de esta carpeta (raw).
-2. Quita la PRIMERA línea de cada parte (cabecera `part N of M, bytes [a..b], files [x..y]`).
-3. Concatena los cuerpos restantes EN ORDEN → obtienes `MOEV_REVIEW_TODO.md`
-   byte-exacto (8.007.971 B).
-4. Verificación realizada (iter-28): los 485 bloques de texto del `.md` son
-   BYTE A BYTE idénticos a los miembros del tar v12; los 68 binarios coinciden
-   por sha256. Veredicto: `REVIEW_RECONSTRUYE_V12`.
+- **tar binario**: 25.143.904 B · sha256 `2d7570216add593ed7d2c66c77c1f0665bee47ebfe97b888f1bc7aab400bc8e1`
+  (sellado por el sidecar de esta carpeta). Va dentro de `MOEV_v12_completo.zip`
+  (26.775.339 B · sha256 `048999ab81edb666ed22c93ca9665e05680fc9f785c09652cc21dae26061d430`,
+  625 ficheros, incluye `_meta.json` con el árbol completo y el `.md` único).
+- **variante de transporte en TEXTO**: `MOEV_REVIEW_part_01..04_of_04.md`
+  (2.001.993 / 2.001.993 / 2.001.992 / 2.001.993 B). Regla: SOLO por bytes,
+  un solo nivel, sin grupos lógicos. Cabecera verbatim en la línea 1 de cada
+  parte: `part N of M, bytes [a..b], files [x..y]`. Recomposición = quitar la
+  línea 1 de cada parte y concatenar en orden → `.md` único byte-exacto.
 
-NOTA: el tar.gz binario no vive aquí (la API de Git de este canal transporta
-texto); su sha256 queda sellado arriba y el binario se distribuye por el canal
-que el operador elija (ZIP `MOEV_v12_completo.zip`, 26.775.339 B,
-sha256 `048999ab81edb666ed22c93ca9665e05680fc9f785c09652cc21dae26061d430`).
+## Verificación (resumen con evidencia en `evidence/`)
 
-## Cabeceras de las partes
+1. **T2**: 485/485 bloques de texto del `.md` BYTE A BYTE contra los miembros
+   del tar v12 + 68/68 binarios por sha256 → `REVIEW_RECONSTRUYE_V12`.
+2. **Cadena de partes**: recomposición de las 4 → 8.007.971 B, sha IDÉNTICO
+   al `.md` único → `REVIEW_RECONSTRUYE_V12_VIA_PARTES`.
+3. **Motor**: `cargo test --locked -p moev-core` → **75/75 verdes** (12
+   binarios, 0 fallos) — probada, debugueada, verificada y confirmada dentro
+   del conjunto.
+4. **ISS-8b**: MBB pierde 0 en 200/200 handoffs (llegadas Poisson,
+   λ = 10.000 rec/s); BBM pierde λ·H ≈ 10.500 (Poisson confirmada); pico de
+   cola bajo la cota de Lyapunov; planes insuficientes RECHAZADOS.
 
-```
-part 1 of 4, bytes [0..2001993], files [.cache/cluster-gateway.log..crates/moev-relay/Cargo.toml]
-part 2 of 4, bytes [2001993..4003986], files [crates/moev-relay/Cargo.toml..evidence/kv-ext-runs/rss_16384_q80.txt]
-part 3 of 4, bytes [4003986..6005978], files [evidence/kv-ext-runs/rss_16384_q80.txt..evidence/kv-ext-runs/run_32768_q80.stderr]
-part 4 of 4, bytes [6005978..8007971], files [evidence/kv-ext-runs/run_32768_q80.stderr..updater/moev-update-daemon.sh]
-```
-
-Regla del troceado: SOLO por tamaño (bytes), un solo nivel, sin grupos lógicos.
-Evidencia: `evidence/T0-tar-publico.log`, `evidence/T1-review-package.log`,
-`evidence/T2-reconstruccion.log` (en `review/v12/evidence/`).
+Commits de esta carpeta: `a5d770b` (README) → `76b7159` (sidecar +
+evidencias T0-T3 + iss8b) → `4c6ce70` (ROTACION_FRACTAL) → cierre (engine +
+README final + T0 resuelto).

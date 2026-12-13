@@ -17,3 +17,13 @@ RONDA 2 (cadena prescrita, verificación sha round-trip):
 VEREDICTO: TAR_UPLOAD_BLOCKED (ronda 2) — errores exactos listados arriba.
 Canal durable ADOPTADO: esta carpeta review/v12 en github.com/Forja-orca/MoEV
 (primer commit real del proyecto: a5d770b — B-10 resuelto).
+
+RESOLUCIÓN (misma sesión, ronda 3): el canal durable quedó ABIERTO — el 403
+"Resource not accessible by integration" de iter-31 desapareció tras ampliar
+el operador el alcance del GitHub App. La carpeta UNA es ahora
+github.com/Forja-orca/MoEV/tree/main/review/v12 — commits: a5d770b (README),
+76b7159 (sidecar + evidencias T0-T3 + T1-iss8b), 4c6ce70 (ROTACION_FRACTAL),
+más el commit de cierre (engine mbb.rs + tests + README final + este log).
+El tar binario (25,143,904 B, sha 2d757021…) viaja por el ZIP del operador
+(MOEV_v12_completo.zip, 048999ab…): la API de Git transporta TEXTO, no
+binarios de 25 MB; su integridad queda sellada por sidecar + T2.

@@ -17,5 +17,4 @@ v12 (2026-12-13):
 Anclas: tar v12 `2d7570216add593ed7d2c66c77c1f0665bee47ebfe97b888f1bc7aab400bc8e1`
 (25.143.904 B) · paquete .md `6ce432028f02ecb9bc4f822460a6b11aa4b110cff46934baf935abe8ad301549`
 (8.007.971 B) · ZIP del operador `048999ab81edb666ed22c93ca9665e05680fc9f785c09652cc21dae26061d430`.
-El binario viaja por el canal del operador (la API de git transporta texto,
-no binarios de 25 MB).
+

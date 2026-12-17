@@ -74,7 +74,7 @@ el fix (cambian semántica de tests sellados o de CI; decisión del autor):
   `evidence/iter33-paquete-MANIFEST.sha256`); cambiarlo invalida el
   sello y debe registrarse como iter-34.
 
-## 3. Pendientes técnicos menores
+## 3. Pendientes técnicas menores
 
 - **`HANDOFF_CONTRACT` §8.1**: `docs/ROTACION_FRACTAL.md` (iter-32) lo
   referencia como fuente de la ventana W=2,00 s, pero ese documento no

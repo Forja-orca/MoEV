@@ -72,7 +72,7 @@ de la historia del bundle — son líneas independientes):
   esta reorganización. Es el repo canónico donde se desarrolla y depura.
 - `entrega-github/` — clon del repo público `Forja-orca/MoEV`: 9 commits
   de historia propia ("Initial commit" → iter-33) con los **artefactos
-de entrega**: carpeta `review/v12` (paquete de review que incluye las
+  de entrega**: carpeta `review/v12` (paquete de review que incluye las
   piezas de engine iter-32 como ficheros sueltos), evidencias T0-T3,
   README y RELEASE_NOTES públicos. No es la historia de desarrollo.
 

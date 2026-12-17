@@ -184,8 +184,8 @@ Dos endpoints con **sockets TCP del kernel** (127.0.0.1), framing explícito
 
 - 200 frames por el cable: 100 receipts nuevos + **100 de replay inyectados**.
 - El guard `(epoch, seq)` aceptó exactamente 100; el ledger reabierto desde
-disco tiene 100 registros en orden; hash de A == hash del disco de B ==
-hash en memoria de B: `0xb95b5467b0b22341`.
+  disco tiene 100 registros en orden; hash de A == hash del disco de B ==
+  hash en memoria de B: `0xb95b5467b0b22341`.
 - RTT round-trip del canal medido: **178 µs**.
 
 Lo que esto ES: transporte real (kernel, framing, disco) entre dos procesos.

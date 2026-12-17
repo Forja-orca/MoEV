@@ -138,7 +138,7 @@ impl MbbPlan {
     }
 }
 
-/// PRNG determinista xorshift64* (sin dependencias; `unsafe` prohibido en
+/// PRNG determinista xorshift64\* (sin dependencias; `unsafe` prohibido en
 /// el workspace). Sólo para el simulador del solape — el protocolo real no
 /// usa azar.
 #[derive(Debug, Clone)]
@@ -153,7 +153,7 @@ impl Xorshift64 {
         Self { s: if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed } }
     }
 
-    /// Siguiente u64 (xorshift64* de Marsaglia).
+    /// Siguiente u64 (xorshift64\* de Marsaglia).
     #[must_use]
     pub fn next_u64(&mut self) -> u64 {
         self.s ^= self.s >> 12;

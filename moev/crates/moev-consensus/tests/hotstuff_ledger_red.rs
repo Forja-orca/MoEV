@@ -502,7 +502,7 @@ fn hotstuff_red_chaos_view_change_ledger() {
         });
     }
 
-    // ── paso 1: malla TCP lista en las 4 réplicas ──────────────────────
+    // ── paso 1: malla TCP lista en las 4 réplicas ──────────────────────────
     let ready =
         (0..N).all(|i| wait_progress(&progress_rx[i], &|p| matches!(p, Progress::Ready), 15));
     assert!(ready, "la malla TCP no se estableció");
@@ -511,7 +511,7 @@ fn hotstuff_red_chaos_view_change_ledger() {
         t0.elapsed().as_millis()
     );
 
-    // ── paso 2: el líder 0 propone h=1 → QC1 (4 firmas) ────────────────
+    // ── paso 2: el líder 0 propone h=1 → QC1 (4 firmas) ────────────────────
     ctrl_tx[0]
         .send(Ctrl::Propose {
             payload: payload("moev-t2-bloque-h1"),
@@ -530,7 +530,7 @@ fn hotstuff_red_chaos_view_change_ledger() {
         t0.elapsed().as_millis()
     );
 
-    // ── paso 3: h=2 → QC2 → dos-cadenas COMMIT h=1 en los 4 Ledgers ─────
+    // ── paso 3: h=2 → QC2 → dos-cadenas COMMIT h=1 en los 4 Ledgers ────────
     ctrl_tx[0]
         .send(Ctrl::Propose {
             payload: payload("moev-t2-bloque-h2"),
@@ -559,7 +559,7 @@ fn hotstuff_red_chaos_view_change_ledger() {
         t0.elapsed().as_millis()
     );
 
-    // ── paso 4: CAOS — el LÍDER 0 muere con la sesión abierta ──────────
+    // ── paso 4: CAOS — el LÍDER 0 muere con la sesión abierta ──────────────
     ctrl_tx[0].send(Ctrl::Kill).expect("ctrl kill");
     // confirmación determinista de la muerte (sin carreras: su voto fantasma
     // NUNCA puede entrar en el QC3 posterior)
@@ -572,7 +572,7 @@ fn hotstuff_red_chaos_view_change_ledger() {
         t0.elapsed().as_millis()
     );
 
-    // ── paso 5: idle → NewView firmados ×3 → líder 1 registra 2f+1 ─────
+    // ── paso 5: idle → NewView firmados ×3 → líder 1 registra 2f+1 ─────────
     assert!(
         wait_progress(
             &progress_rx[1],
@@ -593,7 +593,7 @@ fn hotstuff_red_chaos_view_change_ledger() {
         t0.elapsed().as_millis()
     );
 
-    // ── paso 6: el líder 1 propone h=3 → QC3 (3 firmas) → commit h=2 ───
+    // ── paso 6: el líder 1 propone h=3 → QC3 (3 firmas) → commit h=2 ───────
     ctrl_tx[1]
         .send(Ctrl::Propose {
             payload: payload("moev-t2-bloque-h3"),
@@ -626,7 +626,7 @@ fn hotstuff_red_chaos_view_change_ledger() {
         t0.elapsed().as_millis()
     );
 
-    // ── paso 7: cadenas del Ledger íntegras en las supervivientes ──────
+    // ── paso 7: cadenas del Ledger íntegras en las supervivientes ──────────
     for c in &ctrl_tx[1..N] {
         c.send(Ctrl::Finish).expect("ctrl finish");
     }

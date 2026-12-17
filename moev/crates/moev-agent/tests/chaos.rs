@@ -118,7 +118,7 @@ fn chaos_5_escenarios() {
     a.observe(&sano(1_150), 0, 1_150).expect("bucle continúa");
     let mttr2 = t1.elapsed();
     println!(
-        "CHAOS_SCENARIO name=omission inyeccion=vram_free=u64::MAX detectado=true accion=muestra_rechazada_por_cota_fisica=true mttd_us={} mttr_us={} " ,
+        "CHAOS_SCENARIO name=omission inyeccion=vram_free=u64::MAX detectado=true accion=muestra_rechazada_por_cota_fisica=true mttd_us={} mttr_us={}",
         mttd2.as_micros(), mttr2.as_micros()
     );
 
@@ -142,7 +142,7 @@ fn chaos_5_escenarios() {
         .expect("bucle continúa");
     let mttr3 = t1.elapsed();
     println!(
-        "CHAOS_SCENARIO name=latency inyeccion=ts_atrasado_400s+y_ts_del_futuro detectado=true accion=snapshot_rechazado mttd_us={} mttr_us={} ",
+        "CHAOS_SCENARIO name=latency inyeccion=ts_atrasado_400s+y_ts_del_futuro detectado=true accion=snapshot_rechazado mttd_us={} mttr_us={}",
         mttd3.as_micros(), mttr3.as_micros()
     );
 
@@ -186,11 +186,11 @@ fn chaos_5_escenarios() {
         r_ok.step
     );
     println!(
-        "CHAOS_SCENARIO name=partition inyeccion=par_en_partition(hs=25,rtt=400) detectado=true causa={causa} accion=EvictPeer_guardado(executed=false) post_healthy=NoCause mttd_us={} mttr_us={} ",
+        "CHAOS_SCENARIO name=partition inyeccion=par_en_partition(hs=25,rtt=400) detectado=true causa={causa} accion=EvictPeer_guardado(executed=false) post_healthy=NoCause mttd_us={} mttr_us={}",
         mttd4.as_micros(), mttr4.as_micros()
     );
 
-    // ── Escenario 5 — crash: bucle de fallos → breaker abierto ─────────
+    // ── Escenario 5 — crash: bucle de fallos → breaker abierto ───────────
     let rules3 = testcfg::rules_stage3();
     let mut planner = Planner::new(&rules3);
     let s_hc = sano(1_600).con_hc_fail();
@@ -222,7 +222,7 @@ fn chaos_5_escenarios() {
     );
 
     // ── Escenario 6 — clock skew: reloj del sensor desviado 5 s (mandato
-    // iter-10; STALENESS_MAX_MS=5_000, D-20) ────────────────────────
+    // iter-10; STALENESS_MAX_MS=5_000, D-20) ─────────────────────────────
     let s = sano(1_700); // ts 6 s detrás de now=8_700 (> STALENESS 5 s)
     let t0 = Instant::now();
     let r6 = a.observe(&s, 0, 8_700);
@@ -245,7 +245,7 @@ fn chaos_5_escenarios() {
     );
 
     // ── Escenario 7 — disk full: ledger sin espacio → degradación
-    // CONTROLADA (no crash, no pérdida silenciosa) ──────────────
+    // CONTROLADA (no crash, no pérdida silenciosa) ────────────────────────
     let mut a2 = MapeKAgent::new(
         testcfg::rules_stage3(),
         testcfg::actions(),
@@ -283,7 +283,7 @@ fn chaos_5_escenarios() {
     );
 
     // ── Escenario 8 (CAOS_PLAN iter-11 n.º 15) — ledger rollback: entradas
-    // reordenadas retroceden el estado → rechazo por hash-chain ──────
+    // reordenadas retroceden el estado → rechazo por hash-chain ──────────
     let mut ledger = Ledger::from_seed([0x11; 32]);
     for i in 0..4_u64 {
         ledger.append(
@@ -310,7 +310,7 @@ fn chaos_5_escenarios() {
 
     // ── Escenario 9 (CAOS_PLAN iter-11 n.º 20) — memory exhaustion del
     // agente: 300 snapshots adversarios (todos los campos al límite) →
-    // acotado por cotas físicas, sin panic, bucle O(1) por iteración ──
+    // acotado por cotas físicas, sin panic, bucle O(1) por iteración ──────
     let t0 = Instant::now();
     let mut rechazados = 0_u32;
     for i in 0..300_u64 {

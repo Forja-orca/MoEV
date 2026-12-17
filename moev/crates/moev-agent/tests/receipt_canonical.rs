@@ -68,7 +68,7 @@ fn q5_receipt_canonical_cadena_identica_a_referencia() {
         buf.extend_from_slice(seg);
         let chain = sha256(&buf);
         println!(
-            "Q5_TEST seg={}/{} bytes={} sha256={} prev={} chain={} ",
+            "Q5_TEST seg={}/{} bytes={} sha256={} prev={} chain={}",
             i + 1,
             N_SEG,
             seg.len(),

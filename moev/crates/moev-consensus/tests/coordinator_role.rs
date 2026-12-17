@@ -430,7 +430,7 @@ fn coordinator_participa_y_verifica_sin_modelo() {
         .map(|(i, k)| (NodeId(u64::try_from(i).unwrap_or(0)), k.verifying_key()))
         .collect();
 
-    // ── NEGATIVO 1: 1 byte del cuerpo alterado → la verificación falla ───
+    // ── NEGATIVO 1: 1 byte del cuerpo alterado → la verificación falla ─────
     let (chain_bytes, kv_state) = cadena_del_nodo_con_modelo();
     let mut corrupto = chain_bytes.clone();
     corrupto[100] ^= 0x01; // dentro del cuerpo (129 B) del receipt 0
@@ -452,7 +452,7 @@ fn coordinator_participa_y_verifica_sin_modelo() {
         veredicto_corrupto.err().map(|e| format!("{e:?}"))
     );
 
-    // ── NEGATIVO 2: firma de OTRA clave → verificación falla ─────────────
+    // ── NEGATIVO 2: firma de OTRA clave → verificación falla ───────────────
     let impostor = SigningKey::from_bytes(blake3::hash(b"moev-t3-impostor").as_bytes());
     let mut falsificado = chain_bytes.clone();
     let mut r0 =
@@ -477,7 +477,7 @@ fn coordinator_participa_y_verifica_sin_modelo() {
         veredicto_falso.err().map(|e| format!("{e:?}"))
     );
 
-    // ── DHT: los perfiles entran con PoW y el coordinador ES descubrible ──
+    // ── DHT: los perfiles entran con PoW y el coordinador ES descubrible ───
     let dht_keys: Vec<DhtId> = (0..N)
         .map(|i| {
             DhtId::from_public_key(
@@ -523,7 +523,7 @@ fn coordinator_participa_y_verifica_sin_modelo() {
         descubiertos.len()
     );
 
-    // ── consenso HotStuff n=4 sobre TCP real, réplica 0 = coordinador ─────
+    // ── consenso HotStuff n=4 sobre TCP real, réplica 0 = coordinador ──────
     let _ = std::fs::remove_file(std::env::temp_dir().join(KV_LOG));
     let listeners: Vec<TcpListener> = (0..N)
         .map(|_| TcpListener::bind("127.0.0.1:0").expect("bind"))

@@ -25,7 +25,7 @@
   (f8414da1… → `de43d624aa1955dc5f1e5982cfa1db1440397c5d140b8e5f3aea02bbaaf2bca1`;
   añade re-export `T_VERIF_REF_S`, pendiente cosmetic NEXT_STEPS §3),
   `crates/moev-core/tests/iter33_dolores_cierre.rs`
-  (c2fc9ee4… → `35fda4814fc5c5e8fbf34e20a870a280da4681af6c60c8a28f7a61589e7bfbc3`);
+  (c2fc9ee4… → `35fda4814fc5c5e8fbf34e20a870a280da4681af6c60c8a28f7a61589e7bfbc3`;
   D1b ahora verifica el RECHAZO de los 3 planes deficitarios y la frontera
   inclusive μ_B = λ; la medición de la ley queda intacta).
 - **Tests mbb.rs**: referencia sostenible `referencia(10⁴, 6·10³, 10⁴)`

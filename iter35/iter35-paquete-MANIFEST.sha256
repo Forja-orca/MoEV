@@ -1,4 +1,3 @@
-# iter35-paquete-MANIFEST.sha256
 9d2e1fd1df1bae5071ef57e0d8b85bba5cce2e7d108ec6858320a2436ee52f67  iter35/engine/mbb.rs
 de43d624aa1955dc5f1e5982cfa1db1440397c5d140b8e5f3aea02bbaaf2bca1  iter35/engine/rotation_mod.rs
 35fda4814fc5c5e8fbf34e20a870a280da4681af6c60c8a28f7a61589e7bfbc3  iter35/tests/iter33_dolores_cierre.rs

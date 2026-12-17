@@ -1,0 +1,10 @@
+target/
+moev/target/
+moev/fuzz/corpus/
+*.moevlog
+
+# estado de ejecución de bootstrap (roles iter-23/25)
+.moev-rol
+.moev-directorio-peers
+.moev-directorio.pid
+.moev-directorio.pid

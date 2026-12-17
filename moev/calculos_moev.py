@@ -28,7 +28,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent
 SALIDA = RAIZ / "docs" / "tablas_presupuesto_v1.1.md"
 
-# ── Constantes §10.1 (docs/MoEV_v1.1.md) ───────────────────────────────────────
+# ── Constantes §10.1 (docs/MoEV_v1.1.md) ──────────────────────────────────────
 K_BORRADORES = 4
 ALPHA = 0.7
 B_BLOQUE = 1 + K_BORRADORES * ALPHA          # 3,8
@@ -49,7 +49,7 @@ MODELOS = [
 # K mínimo declarados en la tabla 11 (los reproduce K_min() con VRAM_UTIL)
 K_MIN_DECLARADO = {"2GB": [4, 10, 19, 96], "8GB": [1, 3, 5, 25]}
 
-# ── Constantes S-31 (SUPUESTOS.md, fondo de arranque §8.5) ─────────────────────
+# ── Constantes S-31 (SUPUESTOS.md, fondo de arranque §8.5) ────────────────────
 TAU_ARRANQUE = 0.02          # 2 % del consumo
 COSTE_ESPEJO = 0.19          # ×B por sesión con espejo
 PRIMA_ALTO_VALOR = 0.25      # ×B recargada a sesiones de alto valor

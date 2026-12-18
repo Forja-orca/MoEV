@@ -1,31 +1,28 @@
-//! [D] Continuidad — ventana make-before-break (MBB) W = 2,00 s — ISS-8b
-//! (iter-32). Pieza del bucle de rotación (ADR-019, docs/ROTACION_FRACTAL.md
-//! §4): el handoff NO corta el servicio (break-before-make de facto era la
-//! deuda); durante `W` los clusters A y B sirven A LA VEZ.
+//! [D] Continuidad — ventana make-before-break (MBB) W = 2,00 s — ISS-8b (iter-32).
+//!
+//! Pieza del bucle de rotación (ADR-019, `docs/ROTACION_FRACTAL.md` §4): el
+//! handoff NO corta el servicio (break-before-make de facto era la deuda);
+//! durante `W` los clusters A y B sirven A LA VEZ.
 //!
 //! Matemática (medida/derivada, no supuesta):
 //! - `H = 7·RTT_inter + t_verif` — duración del apretón de manos de 7
-//!   mensajes (HANDOFF_CONTRACT.md §3) más la verificación del anchor
-//!   BLAKE3. Con RTT_inter = 0,15 s y cota de verificación 10 ms:
+//!   mensajes (`HANDOFF_CONTRACT.md` §3) más la verificación del anchor
+//!   BLAKE3. Con `RTT_inter` = 0,15 s y cota de verificación 10 ms:
 //!   `H ≈ 1,06 s`.
-//! - `W_min = H + 3·RTT_inter` — las 3 fases HotStuff del takeover deben
+//! - `W_min = H + 3·RTT_inter` — las 3 fases `HotStuff` del takeover deben
 //!   caber DENTRO del solape: `W_min ≈ 1,51 s`. Se fija `W = 2,00 s`
 //!   (igual al criterio de ruptura `HS_LAT_LIMIT_S` ya existente).
-//! - **Condición de cero pérdidas (demostrable, no probabilística)**:
-//!   durante el solape la cola sólo crece si `λ > μ_A + μ_B`; con
-//!   `μ_A + μ_B ≥ λ` el drift de Lyapunov es ≤ 0 y las pérdidas son 0.
-//!   Si no se cumple, el plan SE RECHAZA (aplazar el handoff), nunca se
-//!   abre una ventana insuficiente.
-//! - **Régimen post-solape (iter-35, barrera D1b)**: desde el cierre de A
-//!   (`t ≥ H`) y para siempre después, B sirve SOLO: la cola deja de
-//!   crecer sólo si `μ_B ≥ λ` (frontera inclusiva: `μ_B = λ` es drift 0).
-//!   Con `μ_B = λ(1−ε)` el pico crece linealmente `≈ ε·λ·(W−H)` — ley
-//!   MEDIDA por D1b (`tests/iter33_dolores_cierre.rs::dolor1b`) — y tras
-//!   `W` crece sin cota → desborde del buffer. `validate()` exige las DOS
-//!   condiciones: solape `μ_A + μ_B ≥ λ` Y sostenimiento `μ_B ≥ λ`.
-//!   iter-32/33 aceptaban planes con `μ_A + μ_B ≥ λ` pero `μ_B < λ`
-//!   (la propia referencia 6.000/6.000 lo era): acumulaban cola lineal
-//!   desde el cierre de A aunque el solape fuera sin pérdida.
+//! - **Condición de cero pérdidas (demostrable, no probabilística) — DOS
+//!   fronteras**: (i) EN el solape la cola sólo crece si `λ > μ_A + μ_B`;
+//!   con `μ_A + μ_B ≥ λ` el drift de Lyapunov es ≤ 0 mientras dura la
+//!   ventana. (ii) TRAS el cierre de A, B sirve SOLO: si `μ_B < λ` la cola
+//!   crece a ritmo `ε·λ` con `ε = 1 − μ_B/λ` y desborda el buffer — ley
+//!   MEDIDA en iter-33 (D1b, `tests/iter33_dolores_cierre.rs`):
+//!   pico de cola ≈ `ε·λ·(W−H)`; con ε = 0,12 el buffer de 1.000 slots
+//!   desborda (pérdidas reales). Si cualquiera de las dos fronteras no se
+//!   cumple, el plan SE RECHAZA (aplazar el handoff), nunca se abre una
+//!   ventana que puede perder trabajo. La frontera (ii) queda VINCULANTE
+//!   en [`MbbPlan::validate`] desde iter-35 (antes sólo se validaba (i)).
 //! - BBM pierde `λ·H` receipts en vuelo (Poisson); MBB pierde 0: el coste
 //!   es `λ·W` rec-slots de doble servicio, pago ÚNICO por handoff.
 //!
@@ -40,11 +37,13 @@ use super::EpochSeqGuard;
 /// Ventana de solape fijada: 2,00 s (= criterio de ruptura existente).
 pub const MBB_WINDOW_S: f64 = 2.0;
 
-/// RTT inter-cluster de referencia (docs/HANDOFF_CONTRACT.md §3, iter-26).
+/// RTT inter-cluster de referencia (`docs/HANDOFF_CONTRACT.md` §3, iter-26).
 pub const RTT_INTER_REF_S: f64 = 0.15;
 
 /// Cota SUPERIOR de verificación del anchor (BLAKE3 `chain_root` + Ed25519
-/// sobre la cadena de receipts). MEDIDA en iter-33
+/// sobre la cadena de receipts).
+///
+/// MEDIDA en iter-33
 /// (`tests/iter33_dolores_cierre.rs::dolor2_t_verif_medida_y_guard`, CI 2
 /// vCPU): 7,8 ms/op en perfil DEBUG (500 muestras); el motor real corre en
 /// release (10-50× más rápido). Se fija 10 ms = cota conservadora que
@@ -57,16 +56,14 @@ pub const T_VERIF_REF_S: f64 = 0.01;
 #[derive(Debug, Clone, PartialEq)]
 pub enum MbbError {
     /// `μ_A + μ_B < λ`: el solape NO garantiza cero pérdidas → aplazar.
-    CapacidadInsuficiente {
-        lambda: f64,
-        mu_a: f64,
-        mu_b: f64,
-    },
-    /// `μ_B < λ` (iter-35, barrera D1b): tras el cierre de A, B sirve SOLO
-    /// y la cola crece linealmente (pico ≈ ε·λ·(W−H), ε = 1 − μ_B/λ) y sin
-    /// cota tras W → aplazar.
-    CapacidadPostSolapeInsuficiente { lambda: f64, mu_b: f64 },
-    /// `W < W_min = H + 3·RTT`: las 3 fases HotStuff no caben → aplazar.
+    CapacidadInsuficiente { lambda: f64, mu_a: f64, mu_b: f64 },
+    /// `μ_B < λ`: B en solitario no sostiene la carga tras el cierre de A →
+    /// aplazar. El solape viable (`μ_A + μ_B ≥ λ`) NO basta: la ley D1b
+    /// (iter-33) midió que con `μ_B = λ(1−ε)` la cola post-solape crece
+    /// `ε·λ·t` y el buffer de 1.000 slots desborda (pérdidas reales con
+    /// ε = 0,12). Frontera vinculante desde iter-35.
+    SostenimientoInsuficiente { lambda: f64, mu_b: f64 },
+    /// `W < W_min = H + 3·RTT`: las 3 fases `HotStuff` no caben → aplazar.
     VentanaInsuficiente { w: f64, w_min: f64 },
 }
 
@@ -87,42 +84,53 @@ pub struct MbbPlan {
 
 impl MbbPlan {
     /// Plan de referencia del contrato (RTT 150 ms, verificación medida).
+    /// NOTA iter-35: la referencia sostenible es `μ_B = λ` — B en solitario
+    /// iguala la llegada (drift post-cierre 0); con `μ_B < λ` el plan es
+    /// rechazado por [`MbbPlan::validate`].
     #[must_use]
-    pub fn referencia(lambda: f64, mu_a: f64, mu_b: f64) -> Self {
-        Self { lambda, mu_a, mu_b, rtt_inter: RTT_INTER_REF_S, t_verif: T_VERIF_REF_S }
+    pub const fn referencia(lambda: f64, mu_a: f64, mu_b: f64) -> Self {
+        Self {
+            lambda,
+            mu_a,
+            mu_b,
+            rtt_inter: RTT_INTER_REF_S,
+            t_verif: T_VERIF_REF_S,
+        }
     }
 
     /// `H = 7·RTT_inter + t_verif` — apretón de 7 mensajes (§3) + ancla.
     #[must_use]
-    pub fn h(&self) -> f64 {
-        7.0 * self.rtt_inter + self.t_verif
+    pub const fn h(&self) -> f64 {
+        7.0f64.mul_add(self.rtt_inter, self.t_verif)
     }
 
-    /// `W_min = H + 3·RTT_inter` — las 3 fases HotStuff caben en el solape.
+    /// `W_min = H + 3·RTT_inter` — las 3 fases `HotStuff` caben en el solape.
     #[must_use]
-    pub fn w_min(&self) -> f64 {
-        self.h() + 3.0 * self.rtt_inter
+    pub const fn w_min(&self) -> f64 {
+        3.0f64.mul_add(self.rtt_inter, self.h())
     }
 
     /// Ventana fijada `W = 2,00 s`.
     #[must_use]
-    pub fn window(&self) -> f64 {
+    pub const fn window(&self) -> f64 {
         MBB_WINDOW_S
     }
 
-    /// Condición de cero pérdidas: `μ_A + μ_B ≥ λ` (drift ≤ 0 en el solape).
+    /// Condición de cero pérdidas EN EL SOLAPE: `μ_A + μ_B ≥ λ` (drift ≤ 0
+    /// mientras dura la ventana; la frontera del tramo post-cierre es
+    /// [`MbbPlan::sostenible`]).
     #[must_use]
     pub fn viable(&self) -> bool {
         self.mu_a + self.mu_b >= self.lambda
     }
 
-    /// Régimen post-solape (iter-35, barrera D1b): desde el cierre de A
-    /// (`t ≥ H`) B sirve SOLO; la cola sólo deja de crecer si `μ_B ≥ λ`.
-    /// Frontera INCLUSIVA: `μ_B = λ` es drift 0 y cola acotada. Ley medida
-    /// (dolor1b): con `μ_B = λ(1−ε)` el pico del solape `≈ ε·λ·(W−H)` y
-    /// tras `W` la cola crece sin cota.
+    /// Sostenimiento post-cierre: `μ_B ≥ λ` — B en solitario drena la cola
+    /// después de que A cierre. Sin esta frontera, un plan con
+    /// `μ_B = λ(1−ε)` acumula a ritmo `ε·λ` en el tramo post-solape y
+    /// desborda el buffer (ley D1b: pico ≈ `ε·λ·(W−H)`); vinculante en
+    /// [`MbbPlan::validate`] desde iter-35.
     #[must_use]
-    pub fn sostenible_post_solape(&self) -> bool {
+    pub fn sostenible(&self) -> bool {
         self.mu_b >= self.lambda
     }
 
@@ -132,12 +140,18 @@ impl MbbPlan {
         self.window() >= self.w_min()
     }
 
-    /// Valida el plan: viable (solape) Y con B sosteniendo λ en régimen
-    /// post-solape Y con ventana suficiente; si no, el handoff se APLAZA
-    /// (nunca se abre una ventana que puede perder trabajo). iter-35 añade
-    /// la condición `μ_B ≥ λ` (barrera D1b): `μ_A + μ_B ≥ λ` sólo cubre el
-    /// solape; desde el cierre de A el servicio es exclusivamente B y con
-    /// `μ_B < λ` la cola crece linealmente hasta desbordar el buffer.
+    /// Valida el plan: viable (solape), sostenible (B solo tras el cierre) Y
+    /// con ventana suficiente; si no, el handoff se APLAZA (nunca se abre
+    /// una ventana que puede perder trabajo). iter-35 añade la frontera
+    /// `μ_B ≥ λ` que D1b dejó medida (pico ≈ `ε·λ·(W−H)`; desborde real con
+    /// ε = 0,12). Fail-closed ante NaN: cualquier comparación con NaN es
+    /// falsa, por lo que un plan con `λ`/`μ` NaN cae en la primera frontera.
+    ///
+    /// # Errors
+    ///
+    /// Devuelve `Err` con la primera frontera incumplida:
+    /// [`MbbError::CapacidadInsuficiente`], [`MbbError::SostenimientoInsuficiente`]
+    /// o [`MbbError::VentanaInsuficiente`].
     pub fn validate(&self) -> Result<(), MbbError> {
         if !self.viable() {
             return Err(MbbError::CapacidadInsuficiente {
@@ -146,14 +160,17 @@ impl MbbPlan {
                 mu_b: self.mu_b,
             });
         }
-        if !self.sostenible_post_solape() {
-            return Err(MbbError::CapacidadPostSolapeInsuficiente {
+        if !self.sostenible() {
+            return Err(MbbError::SostenimientoInsuficiente {
                 lambda: self.lambda,
                 mu_b: self.mu_b,
             });
         }
         if !self.window_sufficient() {
-            return Err(MbbError::VentanaInsuficiente { w: self.window(), w_min: self.w_min() });
+            return Err(MbbError::VentanaInsuficiente {
+                w: self.window(),
+                w_min: self.w_min(),
+            });
         }
         Ok(())
     }
@@ -183,13 +200,19 @@ pub struct Xorshift64 {
 impl Xorshift64 {
     /// Semilla obligatoria no nula.
     #[must_use]
-    pub fn new(seed: u64) -> Self {
-        Self { s: if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed } }
+    pub const fn new(seed: u64) -> Self {
+        Self {
+            s: if seed == 0 {
+                0x9E37_79B9_7F4A_7C15
+            } else {
+                seed
+            },
+        }
     }
 
     /// Siguiente u64 (xorshift64\* de Marsaglia).
     #[must_use]
-    pub fn next_u64(&mut self) -> u64 {
+    pub const fn next_u64(&mut self) -> u64 {
         self.s ^= self.s >> 12;
         self.s ^= self.s << 25;
         self.s ^= self.s >> 27;
@@ -197,7 +220,11 @@ impl Xorshift64 {
     }
 
     /// Uniforme en [0, 1).
+    ///
+    /// `>> 11` conserva sólo los 53 bits de mantisa de `f64`; la pérdida de
+    /// precisión del cast es precisamente lo deseado (entropía de 53 bits).
     #[must_use]
+    #[allow(clippy::cast_precision_loss)]
     pub fn uniform(&mut self) -> f64 {
         (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
     }
@@ -226,7 +253,7 @@ impl Xorshift64 {
 #[derive(Debug)]
 pub struct MbbHandoff {
     plan: MbbPlan,
-    /// Ancla verificada: B sólo sirve `seq > ancla` (HANDOFF_CONTRACT §5).
+    /// Ancla verificada: B sólo sirve `seq > ancla` (`HANDOFF_CONTRACT` §5).
     ancla: u64,
     /// Pérdidas acumuladas (sólo puede ser > 0 si el plan no validó).
     perdidas: u64,
@@ -236,18 +263,36 @@ pub struct MbbHandoff {
 
 impl MbbHandoff {
     /// Nuevo handoff con plan VALIDADO (pánico si no: el llamador debe
-    /// aplazar, no simular planes inviables).
+    /// aplazar, no simular planes inviables). iter-35: esto incluye planes
+    /// sin sostenimiento post-cierre (`μ_B < λ`).
     #[must_use]
     pub fn new(plan: MbbPlan, ancla: u64) -> Self {
-        debug_assert!(plan.validate().is_ok(), "plan MBB inviable: aplazar el handoff");
-        Self { plan, ancla, perdidas: 0, pico_cola: 0 }
+        debug_assert!(
+            plan.validate().is_ok(),
+            "plan MBB inviable: aplazar el handoff"
+        );
+        Self {
+            plan,
+            ancla,
+            perdidas: 0,
+            pico_cola: 0,
+        }
     }
 
     /// Simulación de UN handoff completo con llegadas Poisson (semilla fija
     /// → determinista). `bbm: true` = corte de servicio durante H (estado
     /// de facto pre-ADR); `bbm: false` = solape MBB con dedup.
-    /// Devuelve (perdidas, pico_cola, aceptados_dedup).
+    /// Devuelve (perdidas, `pico_cola`, `aceptados_dedup`).
+    ///
+    /// El bucle usa un paso temporal fijo `dt` en `f64` (simulación
+    /// determinista) y `capacidad` es no negativa por construcción
+    /// (`servible >= 0`, `dt > 0`); de ahí los `allow` locales.
     #[must_use]
+    #[allow(
+        clippy::while_float,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
     pub fn simular(&mut self, seed: u64, bbm: bool) -> (u64, u64, usize) {
         let mut rng = Xorshift64::new(seed);
         let mut guard = EpochSeqGuard::new();
@@ -304,19 +349,19 @@ impl MbbHandoff {
 
     /// Pérdidas acumuladas.
     #[must_use]
-    pub fn perdidas(&self) -> u64 {
+    pub const fn perdidas(&self) -> u64 {
         self.perdidas
     }
 
     /// Pico de cola observado.
     #[must_use]
-    pub fn pico_cola(&self) -> u64 {
+    pub const fn pico_cola(&self) -> u64 {
         self.pico_cola
     }
 
     /// Ancla (B no sirve por debajo).
     #[must_use]
-    pub fn ancla(&self) -> u64 {
+    pub const fn ancla(&self) -> u64 {
         self.ancla
     }
 }
@@ -327,18 +372,26 @@ mod tests {
 
     #[test]
     fn plan_referencia_matematica() {
-        // iter-35: la referencia del contrato SOSTIENE λ en régimen
-        // (μ_B = λ); iter-32/33 usaba μ_B = 6.000 < λ — exactamente la
-        // clase de plan que D1b midió y que ahora validate() rechaza.
+        // iter-35: la referencia es SOSTENIBLE — μ_B = λ (B solo iguala la
+        // llegada); H/W_min/λ·H/λ·W no dependen de μ_B y quedan intactos.
         let p = MbbPlan::referencia(10_000.0, 6_000.0, 10_000.0);
         // iter-33: t_verif dejó de ser 0.0 (dolor 2); cota 10 ms → H = 1,06 s
         assert!((p.h() - 1.06).abs() < 1e-9, "H = 7·RTT + t_verif = 1,06 s");
-        assert!((p.w_min() - 1.51).abs() < 1e-9, "W_min = H + 3·RTT = 1,51 s");
+        assert!(
+            (p.w_min() - 1.51).abs() < 1e-9,
+            "W_min = H + 3·RTT = 1,51 s"
+        );
         assert_eq!(p.window(), 2.0, "W fijada = 2,00 s");
-        assert!(p.viable() && p.window_sufficient());
+        assert!(p.viable() && p.sostenible() && p.window_sufficient());
         assert!(p.validate().is_ok());
-        assert!((p.in_flight_bound() - 10_600.0).abs() < 1e-9, "λ·H = 10.600");
-        assert!((p.coste_doble_servicio() - 20_000.0).abs() < 1e-9, "λ·W = 20.000 slots");
+        assert!(
+            (p.in_flight_bound() - 10_600.0).abs() < 1e-9,
+            "λ·H = 10.600"
+        );
+        assert!(
+            (p.coste_doble_servicio() - 20_000.0).abs() < 1e-9,
+            "λ·W = 20.000 slots"
+        );
     }
 
     #[test]
@@ -347,48 +400,64 @@ mod tests {
         let p1 = MbbPlan::referencia(10_000.0, 4_000.0, 4_000.0);
         assert_eq!(
             p1.validate(),
-            Err(MbbError::CapacidadInsuficiente { lambda: 10_000.0, mu_a: 4_000.0, mu_b: 4_000.0 })
+            Err(MbbError::CapacidadInsuficiente {
+                lambda: 10_000.0,
+                mu_a: 4_000.0,
+                mu_b: 4_000.0
+            })
         );
-        // RTT alto: W_min > W = 2 s → aplazar; W NO se negocia. μ_B = λ
-        // (iter-35) para que el rechazo aquí sea el de VENTANA, no el de
-        // sostenimiento post-solape.
-        let p2 = MbbPlan { rtt_inter: 0.30, t_verif: 0.50, ..MbbPlan::referencia(1_000.0, 800.0, 1_000.0) };
+        // RTT alto: W_min > W = 2 s → aplazar; W NO se negocia. iter-35:
+        // μ_B = λ para que el plan pase las DOS fronteras de capacidad y
+        // el rechazo caiga donde toca: la VENTANA.
+        let p2 = MbbPlan {
+            rtt_inter: 0.30,
+            t_verif: 0.50,
+            ..MbbPlan::referencia(1_000.0, 800.0, 1_000.0)
+        };
         assert!(p2.w_min() > 2.0, "H = 2,6 s; W_min = 3,5 s > W");
         assert_eq!(
             p2.validate(),
-            Err(MbbError::VentanaInsuficiente { w: 2.0, w_min: p2.w_min() })
+            Err(MbbError::VentanaInsuficiente {
+                w: 2.0,
+                w_min: p2.w_min()
+            })
         );
     }
 
+    // ════════════════════════════════════════════════════════════════════
+    // iter-35 — frontera post-cierre μ_B ≥ λ VINCULANTE (ley D1b)
+    // ════════════════════════════════════════════════════════════════════
     #[test]
-    fn plan_rechaza_b_solo_insostenible_iter35() {
-        // iter-35 (barrera D1b): μ_A + μ_B ≥ λ NO basta. El plan que era la
-        // referencia de iter-32/33 (μ_B = 6.000 < λ = 10.000) validaba y
-        // acumulaba cola linealmente desde el cierre de A (ley D1b:
-        // pico ≈ ε·λ·(W−H) con ε = 0,4) — ahora se RECHAZA en la puerta.
-        let p = MbbPlan::referencia(10_000.0, 6_000.0, 6_000.0);
-        assert!(p.viable(), "el solape sí era viable (12.000 ≥ 10.000)");
-        assert!(!p.sostenible_post_solape(), "B no sostiene λ en régimen");
+    fn plan_rechaza_b_no_sostenible_frontera_iter35() {
+        // EL CASO PELIGROSO que iter-33 dejaba pasar: solape viable
+        // (μ_A + μ_B ≥ λ) pero B solo NO sostiene (μ_B < λ). Ley D1b:
+        // pico de cola ≈ ε·λ·(W−H) con ε = 1 − μ_B/λ; con ε = 0,12
+        // (μ_B = 8.800) el pico ≈ 1.140 > buffer 1.000 → pérdidas reales
+        // tras el cierre (medido en iter33_dolores_cierre.rs). iter-35:
+        // la frontera es vinculante — el plan SE RECHAZA.
+        let p = MbbPlan::referencia(10_000.0, 6_000.0, 8_800.0);
+        assert!(
+            p.viable(),
+            "el solape sí es viable: el defecto es post-cierre"
+        );
+        assert!(!p.sostenible(), "μ_B = 8.800 < λ = 10.000");
         assert_eq!(
             p.validate(),
-            Err(MbbError::CapacidadPostSolapeInsuficiente {
+            Err(MbbError::SostenimientoInsuficiente {
                 lambda: 10_000.0,
-                mu_b: 6_000.0,
+                mu_b: 8_800.0
             })
         );
-        // déficit medido por dolor1b (ε = 0,12): también se rechaza.
-        let deficit = MbbPlan::referencia(10_000.0, 6_000.0, 8_800.0);
-        assert_eq!(
-            deficit.validate(),
-            Err(MbbError::CapacidadPostSolapeInsuficiente {
-                lambda: 10_000.0,
-                mu_b: 8_800.0,
-            })
-        );
-        // frontera EXACTA: μ_B = λ se acepta (drift 0; B absorbe solo).
+        // FRONTERA inclusive: μ_B = λ exacto (drift post-cierre = 0) pasa.
         let borde = MbbPlan::referencia(10_000.0, 6_000.0, 10_000.0);
-        assert!(borde.sostenible_post_solape());
+        assert!(borde.sostenible() && borde.viable() && borde.window_sufficient());
         assert!(borde.validate().is_ok());
+        // Fail-closed ante NaN: toda comparación con NaN es falsa → error.
+        let nan = MbbPlan {
+            lambda: f64::NAN,
+            ..MbbPlan::referencia(10_000.0, 6_000.0, 10_000.0)
+        };
+        assert!(nan.validate().is_err(), "un plan con λ NaN no abre ventana");
     }
 
     #[test]

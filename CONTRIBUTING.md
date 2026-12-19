@@ -63,7 +63,7 @@ cargo test --locked -p moev-core
 
 - Usa GitHub Issues con reproducción mínima: comando, salida, plataforma
   (SO, arquitectura), toolchain, y si fue con modelo real o mock.
-- Para vulnerabilidades de seguridad NO usa issues públicos: sigue
+- Para vulnerabilidades de seguridad NO uses issues públicos: sigue
   [SECURITY.md](SECURITY.md) (GitHub Security Advisories).
 
 ## Qué NO hacer

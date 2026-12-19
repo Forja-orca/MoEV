@@ -267,7 +267,11 @@ impl MbbHandoff {
     /// sin sostenimiento post-cierre (`μ_B < λ`).
     #[must_use]
     pub fn new(plan: MbbPlan, ancla: u64) -> Self {
-        debug_assert!(
+        // P0-5 (iter-37): `assert!` en vez de `debug_assert!` — la barrera
+        // debe existir TAMBIÉN en release (el perfil en que corre el motor);
+        // con debug_assert el build -O3 compilaba fuera el guard y un plan
+        // inválido entraba sin error (bypass clásico dev→prod).
+        assert!(
             plan.validate().is_ok(),
             "plan MBB inviable: aplazar el handoff"
         );

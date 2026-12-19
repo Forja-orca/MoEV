@@ -94,6 +94,17 @@ impl ErasureCode {
         if k == 0 || r == 0 {
             return Err(CoreError::Rotation("k y r deben ser ≥ 1".into()));
         }
+        // P0-3 (iter-37): bounds del MDS de Cauchy en GF(2⁸) — sin ellos un
+        // operador podía pedir (k,r) fuera de rango y obtener un código
+        // silenciosamente roto: con k > 128, y_max = 2k-1 no cabe en u8 sin
+        // wrap; con r > k, x_i alcanza y_j → x ⊕ y = 0 y gf_inv(0) devuelve 1
+        // (unos donde debe haber indefinidos → matriz NO MDS).
+        if k > 128 {
+            return Err(CoreError::Rotation("k ≤ 128 (Cauchy GF(2⁸))".into()));
+        }
+        if r > k {
+            return Err(CoreError::Rotation("r ≤ k (x,y disjuntos)".into()));
+        }
         if k + r > 255 {
             return Err(CoreError::Rotation("k + r ≤ 255 (GF(2⁸))".into()));
         }

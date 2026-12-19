@@ -152,7 +152,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test iss5_block_sync_tras_view_change ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
      Running tests/pentest_consensus.rs (target/release/build/moev-consensus/524d9c03ccd9caee/out/pentest_consensus-524d9c03ccd9caee)
 

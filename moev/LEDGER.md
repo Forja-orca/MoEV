@@ -1047,7 +1047,7 @@ review-package/ (material de trabajo) quedan FUERA del repo.
   bundle git (download/moev-historia-completa.bundle, historia completa
   de 60 commits). evidence/iter31-T3-github-permisos.log
 - **Fix incluido**: .github/workflows/ci.yml tenía YAML corrupto
-  (`branches: ain]` → `branches: ain]`); el workflow no parseaba —
+  (`branches: ain]` → `branches: [main]`); el workflow no parseaba —
   detectado al preparar el push, corregido y validado con parser YAML
   (commit de fix en la historia local).
 - **Veredicto**: MOTOR CONFIRMADO en entorno limpio — la rotación fractal

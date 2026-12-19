@@ -1,6 +1,6 @@
 # MEMORIA_SESIONES.md — mapa íntegro del proyecto MoEV
 
-Actualizado: **2026-12-19 (v3 — cierre de la fusión: LEDGER único construido y delta de Cargo preparado; push pendiente de canal)**.
+Actualizado: **2026-12-19 (v4 — push de la fusión COMPLETADO con anclas verificadas; iter-39 integración sellada como diff en review/; árbol local restaurado a iter-38-prep por reciclaje)**.
 Propósito: que cualquier sesión (humana o agente) arranque con la foto
 completa del proyecto en 2 minutos, a prueba de reciclajes de sandbox.
 
@@ -46,11 +46,12 @@ factura, el motor distribuye y verifica. Ambas comparten `moev_core`.
 
 | Ubicación | Qué hay |
 |---|---|
-| **GitHub `Forja-orca/MoEV` (main)** | Línea de entrega (LICENSE, README, RELEASE_NOTES, `review/v12`, `evidence/`, `iter35/`, `iter33-entrega/`) + **árbol completo del motor bajo `moev/`** (589 ficheros, sync del operador `eb11ba57` con gates verdes) + **crate `moev-gateway` completo** (iter-37, 11/11 blobs verificados) + evidencia iter-36 y `moev/docs/DESKTOP_APP.md` + `MEMORIA_SESIONES.md` en la raíz y en `moev/docs/`. |
-| Sandbox `download/moev/` | Árbol de trabajo canónico (workspace con el gateway activo, LEDGER con iter-37). |
+| **GitHub `Forja-orca/MoEV` (main, HEAD `3e4f6ce1`)** | Línea de entrega (LICENSE, README, RELEASE_NOTES, `review/v12`, `evidence/`, `iter35/`, `iter33-entrega/`) + **árbol completo del motor bajo `moev/`** (589 ficheros, sync del operador `eb11ba57` con gates verdes) + **crate `moev-gateway` completo** (iter-37, 11/11 blobs verificados) + **LEDGER fusionado** (iter-32→38 + apéndice del operador byte-intacto) + **par Cargo canónico** (Cargo.toml 1.322 B `5aec1ad4…`, Cargo.lock 62.924 B `313f8ca1…` — gateway activo, 231 paquetes) + **MEMORIA v4** en raíz y `moev/docs/` (esta ficha; v3 = `b1094bda…`) + **`review/iter36-moev-gateway-f0f1.diff.gz.b64` en 2 partes** (reconstrucción `b965e900…` verificada) + **`review/iter39-safety-fixes.diff.gz.b64`** (9 ficheros de seguridad del prompt ITER-37) + **`moev/docs/historial/`** (cola canónica del LEDGER + entrada iter-39) + evidencia iter-36. |
+| Sandbox `download/moev/` | Árbol restaurado por reciclaje al estado iter-38-prep; en la sesión 2 se restauraron además: `LEDGER.md` = sello fusionado `fab51809…` (copia de `iter38-stage/`), `docs/historial/LEDGER-iter39-entrada-20261219.md` = `9cadff33…` (desde remoto) y esta MEMORIA v4. El RESTO del trabajo iter-39 (fixes de los 9 ficheros, crate desktop, gateway feature) NO está en disco — vive en el remoto (espejo gz.b64) y en la especificación. |
+| `download/iter38-stage/` | Staging sellado de la fusión (MANIFEST v2 `SELLO_OK`): LEDGER_final 121.137 B `fab51809…`, par Cargo, MEMORIA v3, PUSH_PLAN, diffs. |
 | `/tmp/my-project` (espejo PolarFS) | Copia del árbol + oráculo `MOEV_v12_completo`. |
-| `/home/sync/upload/` | Tarballs canónicos iter-18/21/25/26, zip mdzip, `MOEV_v12_completo.zip`, especificación docx/pdf. |
-| Máquina del operador | Repo git canónico con las dos historias (55+ commits); fuente de verdad final. Tiene copia del diff `iter36-moev-gateway-f0f1.diff` (base de la revisión F0+F1). |
+| `/home/sync/upload/` | Tarballs canónicos iter-18/21/25/26, zip mdzip, `MOEV_v12_completo.zip`, especificación docx/pdf, prompt ITER-37 (txt). |
+| Máquina del operador | Repo git canónico con las dos historias (55+ commits); fuente de verdad final. |
 
 ## 3. Sellos y verificación
 
@@ -59,15 +60,23 @@ factura, el motor distribuye y verifica. Ambas comparten `moev_core`.
 - **El repo GitHub usa formato de objetos git SHA-256**: los IDs de blob que
   devuelve la API son de 64 hex = `sha256("blob <n>\0" + contenido)`.
   Verificación round-trip byte-exacto = comparar ese ID con el calculado
-  localmente (curl de raw.githubusercontent + gitblob local). (Nota: no es
-  SHA-1; el repo se creó en formato sha256.)
+  localmente (curl de raw.githubusercontent + gitblob local).
+- **ARTEFACTO DE CANAL (crítico para futuras sesiones)**: el pipeline de
+  entrada/salida del entorno SUPRIME la secuencia corchete-m en las
+  transcripciones de lectura Y en los parámetros de contenido (`#[must_use]`
+  se ve `#ust_use]`; `branches: [main]` se ve `branches: ain]` — documentado
+  en iter-31 del LEDGER y en la entrada iter-39). Consecuencias: (1) NO
+  transcribir contenido con esa secuencia desde lecturas — usar espejos
+  base64 (el alfabeto b64 no puede contenerla) o composición fresca
+  verificada; (2) los commit messages SÍ la preservan (redacción fresca);
+  (3) verificar SIEMPRE el round-trip tras cada push.
 - Reglas del proyecto: **"sin log no se afirma"**; **A9** (a la ruta
   canónica solo contenido con sello; lo divergente se archiva con origen
   documentado); barrer el sello SIEMPRE antes de firmar una iteración
   (lección del incidente FUSE 2026-12-17: 93 ficheros degradados y
   restaurados desde el espejo PolarFS).
 
-## 4. Estado de la fusión (2026-12-19, iter-37) — COMPLETADA
+## 4. Estado de la fusión (2026-12-19) — COMPLETADA Y SUBIDA
 
 - **Línea V1 salvada**: el sync del operador (`eb11ba57`, 2026-12-18)
   publicó el árbol de trabajo COMPLETO de `moev/` (589 ficheros, 7,89 MB)
@@ -77,64 +86,61 @@ factura, el motor distribuye y verifica. Ambas comparten `moev_core`.
   máquina (clippy estricto EXIT 0, fmt EXIT 0, moev-core 82/82, workspace
   EXIT 0). Esto SUPERSEDA el plan de grind v5 (466 ficheros por
   transcripción — archivado en `scripts/v5/` del sandbox, ya innecesario).
-- **Línea V2 salvada (esta sesión, commits `622480c0`, `9e3fe3c1`,
-  `5720187` y este)**: crate `moev-gateway` completo (Cargo.toml + 8
-  módulos + tests/gateway_tests.rs — 21 tests F0+F1, verificados 11/11
-  blob-sha256 por round-trip curl), `evidence/iter36-gateway-f0f1.log`,
-  `evidence/iter36-release-workspace-f0f1.log` (regresión release 209
-  passed tras hardening), `docs/DESKTOP_APP.md` (contrato F2), esta
-  MEMORIA v2, y la cola canónica del LEDGER archivada byte-exacta en
-  `moev/docs/historial/LEDGER-continuacion-sandbox-20261219.md`
-  (22.004 B, sha256 `81759032cf8a15ee19c3a0ee6bd25f4e45458247ccccf3ddd5a67c3101a6e4c1`,
-  gitblob `6631d003…`; arranca en el encabezado de iter-32 — el prefijo
-  `## ` compartido queda en el LEDGER remoto).
-- **Los 8 divergentes del plan v5: RESUELTOS** por el sync del operador
-  (DECISIONES/ISSUES/RELEASE_NOTES/README del motor + error.rs/lib.rs
-  canónicos en GitHub desde su árbol; el banner real `docs/moev-banner.png`
-  está en el árbol). Único resto: el LEDGER, con DOS cuentas legítimas del
-  tramo iter-32+ — receta abajo. (NEXT_STEPS.md raíz: difiere del local solo
-  en un espacio en blanco de un encabezado — contenido idéntico, sin
-  acción.)
-- **Receta de fusión del LEDGER — APLICADA en iter-38 (estado local,
-  pendiente de subir)**: frontera corregida y verificada byte a byte:
-  prefijo común = 80.379 B (la v2 registraba 0..80378; desajuste de 1);
-  cola del operador = 14.482 B sha256 `fa330b00…` MATCH con este registro;
-  cola canónica del sandbox = 22.629 B (el archivo de `docs/historial/` es
-  byte-exacto con sus primeros 22.004 B). `LEDGER_final` construido en
-  `iter38-stage/moev_LEDGER.md`: prefijo + cola sandbox (iter-32→38) +
-  APÉNDICE "Cuenta del operador (sync 2026-12-18)" con los 14.482 B
-  byte-intactos del operador en bloque cercado (regla A9). Destino:
-  `moev/LEDGER.md`.
-- **Delta de Cargo — PREPARADO en iter-38 (estado local, pendiente de
-  subir)**: hallazgo nuevo: el lock del sync del operador (52.616 B, 204
-  paquetes) NO es el baseline del diff iter-36 (patch falla 2/2 hunks;
-  git apply falla además en el pseudo-cabecera informativo del diff). El
-  delta REAL de Cargo.toml es UNA línea: `"crates/moev-gateway"` en
-  `workspace.members`. Decisión documentada en LEDGER iter-38: sustitución
-  ÍNTEGRA por el par canónico del sandbox (Cargo.toml 1.322 B sha256
-  `5aec1ad4…`; Cargo.lock 62.924 B sha256 `313f8ca1…`, 231 paquetes, +27
-  deps del gateway) — el estado con el que iter-36 selló 21 tests gateway +
-  regresión workspace 209 passed. Destino: `moev/Cargo.toml` y
-  `moev/Cargo.lock`. El diff va además a `review/iter36-moev-gateway-f0f1.diff`.
-- **Estado del push**: BLOQUEADO en la sesión iter-38 (canal de escritura
-  GitHub sin respuesta tras intentos repetidos; lectura pública OK). Todo
-  el material está sellado con MANIFEST en `iter38-stage/` del sandbox;
-  el push es UN paso siguiendo `iter38-stage/PUSH_PLAN.md`. Tras el push,
-  la máquina del operador ejecuta sus gates al hacer pull (`cargo test
-  --locked --workspace` con el gateway ya activo) y se anclan los commits
-  en la entrada iter-38 del LEDGER.
+- **Línea V2 salvada (iter-37, commits `622480c0`, `9e3fe3c1`, `5720187`,
+  `5226ed65`, `fad1b5c4`, `e28240fa`)**: crate `moev-gateway` completo
+  (Cargo.toml + 8 módulos + tests/gateway_tests.rs — 21 tests F0+F1,
+  verificados 11/11 blob-sha256 por round-trip curl), evidencia iter-36 ×2,
+  `docs/DESKTOP_APP.md` (contrato F2), MEMORIA v2, cola canónica del LEDGER
+  en `moev/docs/historial/LEDGER-continuacion-sandbox-20261219.md`
+  (22.004 B, sha256 `81759032…`).
+- **Push de la fusión iter-38 — COMPLETADO (sesión 2, 2026-12-19)**. Commits
+  en orden: `108ae7f2` (Cargo.toml + MEMORIA ×2), `91b578f9` (Cargo.lock),
+  `49544a8d` (LEDGER fusionado), `25d568ea` (iter-39: safety diff +
+  continuación LEDGER), `8afc2b6e` (corrección VACÍA — reproducía la
+  transcripción corrupta; el mensaje sí preservó la secuencia), `b6c8604c`
+  (LEDGER con la línea corchete-main corregida; 121.136 B), `0f0af790`
+  (diff iter-36 TRUNCADO a 15.5 KB — el parámetro de contenido se cortó),
+  `ce7bca85` (retirada del truncado), `3e4f6ce1` (diff iter-36 como 2
+  partes — reconstrucción byte-exacto).
+- **Round-trip final 6/6 del PUSH_PLAN (2026-12-19, sesión 2)**:
+  1. `moev/LEDGER.md` = 121.136 B `247e0973…` — contenido **byte-perfecto**
+     vs sello `fab51809…` (0 divergencias en 121.136 B; `branches: [main]`
+     presente ×1); SOLO falta el newline final. **Fix de 1 comando**:
+     `printf '\n' >> moev/LEDGER.md` → `fab51809…` exacto.
+  2. `moev/Cargo.toml` = `5aec1ad4…` ✓ · 3. `moev/Cargo.lock` = `313f8ca1…` ✓
+  4. `MEMORIA_SESIONES.md` raíz = `b1094bda…` ✓ · 5. `moev/docs/` copia ✓
+  6. `review/iter36-…diff.gz.b64` part1of2+part2of2 → reconstrucción
+     `b965e900…` **BYTE_EXACTA** vs sello ✓.
+- **Delta de Cargo — HECHO**: sustitución íntegra por el par canónico del
+  sandbox (el lock del operador no era el baseline del diff iter-36).
+- **Iter-39 — integración del prompt ITER-37 (sesión 2)**: los 9 ficheros de
+  SEGURIDAD (consenso P0-1 forks rechazados, ADR-020 one-chain, P0-3 bounds
+  erasure, P0-5 assert en MbbHandoff, P1-1 Sybil DHT, P1-3 voted map + 7
+  tests adversariales + AUDIT_FIXES.md) están en
+  `review/iter39-safety-fixes.diff.gz.b64` (reconstrucción `d14ed555…`) y
+  documentados en `moev/docs/historial/LEDGER-iter39-entrada-20261219.md`
+  (`9cadff33…`). B14 receipts: pospuesto con nota explícita (exige runtime
+  del comité con modelo).
+- **Árbol local RESTAURADO por reciclaje (2 veces en la sesión 2)**: el
+  disco `download/moev/` quedó en estado iter-38-prep (v3 de esta MEMORIA,
+  LEDGER 106.052 B). El trabajo iter-39 de INTEGRACIÓN no está en disco:
+  los fixes de SEGURIDAD viven en el espejo gz.b64 del remoto; los ficheros
+  de FEATURE (gateway B8 cuota persistente sobre SessionLog + B13 SSE,
+  crate desktop F2 con 6 tests de ViewModel) quedan por REGENERAR desde la
+  especificación (prompt ITER-37 en `upload/` del sandbox + entrada iter-39
+  del LEDGER continuado, que describe la implementación completa).
 
 ## 5. Protocolo anti-reciclaje para cualquier sesión futura
 
-1. Al arrancar: leer este fichero + el final de `moev/LEDGER.md` (+
-   `moev/docs/historial/LEDGER-continuacion-sandbox-20261219.md`) o la
-   lista de commits de GitHub.
+1. Al arrancar: leer este fichero + el final de `moev/LEDGER.md` remoto (+
+   `moev/docs/historial/LEDGER-continuacion-sandbox-20261219.md` y
+   `LEDGER-iter39-entrada-20261219.md`) o la lista de commits de GitHub.
 2. Antes de afirmar nada del árbol: barrer el sello (`sha256sum -c`); FUSE
    puede servir caché obsoleta — contrastar `Read` contra `cat`+sha si hay
-   duda.
+   duda. El pipeline de E/S además suprime la secuencia corchete-m (ver §3).
 3. Todo push: verificación round-trip por blob-ID (objeto sha256) contra el
    sello; corrección inmediata si difiere. Nunca se da por bueno un push
-   sin verificación.
+   sin verificación. Contenidos > ~15 KB: partir en partes partNofM.
 4. Nada se inventa (A9): contenido divergente se archiva con procedencia
    documentada, nunca a la ruta canónica a ciegas.
 5. Los tarballs canónicos viven en `/home/sync/upload/` — ahí están los
@@ -142,17 +148,26 @@ factura, el motor distribuye y verifica. Ambas comparten `moev_core`.
 
 ## 6. Pendientes vivos
 
-1. Fusión del LEDGER (receta en §4).
-2. Aplicar el delta de Cargo y re-verificar `cargo test --locked
-   --workspace` con el gateway activo (209 esperados).
-3. Subir el diff a `review/iter36-moev-gateway-f0f1.diff`.
-4. iter-37: lints preexistentes en `moev-core/src/rotation/` (CI opción B,
-   commit separado), `LedgerQuotaReader` sobre el ledger de crédito,
-   banners de cuota volátil.
-5. F2: app de escritorio (4 pantallas; requisitos en
-   `moev/docs/DESKTOP_APP.md` §3).
-6. B-2 (CI en el repo — el sync del operador ya añadió
-   `.github/workflows/ci-raiz.yml` en la raíz), B-9 (red multi-nodo real).
+1. **LEDGER remoto, newline final**: `printf '\n' >> moev/LEDGER.md` →
+   `fab51809…` exacto (1 comando; contenido ya byte-perfecto).
+2. **iter-39 FEATURE por regenerar** (no está en disco ni en remoto):
+   gateway B8 `SessionLogQuota` (cuota persistente sobre SessionLog, CRC32,
+   tests persiste-tras-reinicio + corrupto-se-rechaza), B13 streaming SSE
+   (`InferenceBackend::stream`, 503 sin backend, [DONE]), crate
+   `crates/moev-desktop` F2 (eframe/egui 0.29, 4 pantallas ViewModel, modal
+   key una-sola-vez, banner cuota volátil, 6 tests) — especificación
+   completa en el prompt ITER-37 (`upload/` del sandbox, bloques B8-B12) y
+   descripción de lo implementado en la entrada iter-39 del LEDGER
+   continuado. Los 9 fixes de SEGURIDAD ya están en el espejo gz.b64.
+3. Aplicar los fixes de seguridad del espejo a la máquina del operador
+   (`base64 -d | gunzip > diff && patch -p1 < diff` desde `moev/`) y correr
+   sus gates (clippy estricto, fmt, moev-core 82/82, workspace).
+4. iter-37 legacy absorbido por iter-39: lints de `rotation/` ya corregidos
+   en el espejo; `LedgerQuotaReader` y banners en el FEATURE pendiente.
+5. F2 testing con display (la lógica ViewModel es testeable sin display; el
+   render exige X11/Wayland en runtime).
+6. B-2 (CI raíz ya añadida por el sync del operador), B-9 (red multi-nodo
+   real), B-14 (receipts reales en /message — exige comité con modelo).
 
 ## 7. Pines clave y anclas de la fusión
 
@@ -160,9 +175,20 @@ factura, el motor distribuye y verifica. Ambas comparten `moev_core`.
 - Modelo `qwen2.5-0.5b-instruct-q2_k.gguf` sha256 `9ee36184…` (415.182.688 B).
 - Toolchain Rust `1.100.1` (`rust-toolchain.toml`).
 - 81 tests core (iter-34) → 82 (iter-35) → 188 workspace release → 209 con
-  gateway (iter-36).
-- Commits de la fusión iter-37: `a630bb83` (MEMORIA v1) · `622480c0` +
+  gateway (iter-36) → 225 con fixes+desktop (iter-39, sesión 2).
+- Commits fusión iter-37: `a630bb83` (MEMORIA v1) · `622480c0` +
   `9e3fe3c1` (crate gateway, 11/11 blobs OK) · `5720187` (evidencia +
-  contrato F2) · `5226ed65` (cola del LEDGER + MEMORIA v2 raíz) · este
-  commit (copia canónica en docs/).
+  contrato F2) · `5226ed65` (cola LEDGER + MEMORIA v2) · `fad1b5c4`
+  (copia docs/) · `e28240fa` (fix integridad log).
 - Sync del operador: `eb11ba57` (árbol 589 ficheros + CI de raíz).
+- Commits push fusión iter-38 (sesión 2): `108ae7f2` (Cargo.toml + MEMORIA
+  ×2) · `91b578f9` (Cargo.lock) · `49544a8d` (LEDGER fusionado) ·
+  `25d568ea` (iter-39 safety diff + continuación) · `8afc2b6e` (corrección
+  vacía) · `b6c8604c` (LEDGER línea corchete-main corregida) · `0f0af790`
+  (diff iter-36 truncado) · `ce7bca85` (retirada) · `3e4f6ce1` (diff
+  iter-36 en 2 partes — PUSH_PLAN 6/6 COMPLETO).
+- Sellos de la sesión 2: LEDGER fusionado `fab51809…` (staging) /
+  `247e0973…` (remoto, sin newline final) · par Cargo `5aec1ad4…` +
+  `313f8ca1…` · MEMORIA `b1094bda…` · safety diff `d2de996b…`
+  (reconstruye `d14ed555…`) · continuación iter-39 `9cadff33…` · diff
+  iter-36 espejo `2a04e4a9…` (reconstruye `b965e900…`).

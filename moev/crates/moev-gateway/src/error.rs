@@ -15,9 +15,7 @@ pub enum GatewayError {
     /// API key ausente, con esquema incorrecto o no reconocida.
     Auth,
     /// Límite de peticiones por minuto alcanzado (por key).
-    RateLimited {
-        retry_after_secs: u64,
-    },
+    RateLimited { retry_after_secs: u64 },
     /// Saldo de crédito insuficiente para la estimación de la petición.
     InsufficientQuota {
         saldo_milli: i64,

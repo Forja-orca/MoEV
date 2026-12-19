@@ -61,12 +61,18 @@ impl VolatileQuota {
 
 impl QuotaReader for VolatileQuota {
     fn snapshot(&self) -> QuotaSnapshot {
-        let e = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let e = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         snapshot_of(e.aporte_milli, e.consumo_milli)
     }
 
     fn consume(&self, milli: u64) -> QuotaSnapshot {
-        let mut e = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut e = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         e.consumo_milli = e.consumo_milli.saturating_add(milli);
         snapshot_of(e.aporte_milli, e.consumo_milli)
     }

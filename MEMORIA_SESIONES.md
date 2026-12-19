@@ -1,6 +1,6 @@
 # MEMORIA_SESIONES.md — mapa íntegro del proyecto MoEV
 
-Actualizado: **2026-12-19 (v2 — fusión de las dos líneas COMPLETADA)**.
+Actualizado: **2026-12-19 (v3 — cierre de la fusión: LEDGER único construido y delta de Cargo preparado; push pendiente de canal)**.
 Propósito: que cualquier sesión (humana o agente) arranque con la foto
 completa del proyecto en 2 minutos, a prueba de reciclajes de sandbox.
 
@@ -46,7 +46,7 @@ factura, el motor distribuye y verifica. Ambas comparten `moev_core`.
 
 | Ubicación | Qué hay |
 |---|---|
-| **GitHub `Forja-orca/MoEV` (main)** | Línea de entrega (LICENSE, README, RELEASE_NOTES, `review/v12`, `evidence/`, `iter35/`, `iter33-entrega/`) + **árbol completo del motor bajo `moev/`** (589 ficheros, sync del operador `eb11ba57` con gates verdes) + **crate `moev-gateway` completo** (iter-37, 11/11 blobs verificados) + evidencia iter-36 y `moev/docs/DESKTOP_APP.md` + `MEMORIA_SESIONES.md` en la raíz. |
+| **GitHub `Forja-orca/MoEV` (main)** | Línea de entrega (LICENSE, README, RELEASE_NOTES, `review/v12`, `evidence/`, `iter35/`, `iter33-entrega/`) + **árbol completo del motor bajo `moev/`** (589 ficheros, sync del operador `eb11ba57` con gates verdes) + **crate `moev-gateway` completo** (iter-37, 11/11 blobs verificados) + evidencia iter-36 y `moev/docs/DESKTOP_APP.md` + `MEMORIA_SESIONES.md` en la raíz y en `moev/docs/`. |
 | Sandbox `download/moev/` | Árbol de trabajo canónico (workspace con el gateway activo, LEDGER con iter-37). |
 | `/tmp/my-project` (espejo PolarFS) | Copia del árbol + oráculo `MOEV_v12_completo`. |
 | `/home/sync/upload/` | Tarballs canónicos iter-18/21/25/26, zip mdzip, `MOEV_v12_completo.zip`, especificación docx/pdf. |
@@ -95,27 +95,34 @@ factura, el motor distribuye y verifica. Ambas comparten `moev_core`.
   tramo iter-32+ — receta abajo. (NEXT_STEPS.md raíz: difiere del local solo
   en un espacio en blanco de un encabezado — contenido idéntico, sin
   acción.)
-- **Receta de fusión del LEDGER** (pendiente — tarea del operador o de una
-  sesión futura): `moev/LEDGER.md` remoto (blob `f8953783…`, 94.861 B) =
-  prefijo compartido con el local verificado byte a byte (0..80378) + cola
-  propia del operador (14.482 B, sha256 `fa330b00…`, 214 líneas únicas: su
-  cuenta de iter-32/33 y la reorganización del workspace con verificación
-  Windows). El LEDGER canónico del sandbox (102.383 B) = mismo prefijo +
-  cola propia (22.004 B, sha256 `81759032…`, iter-32→37 con el cierre
-  F0+F1 y la entrada iter-37).
-  **Fusión**: `LEDGER_final = prefijo (bytes 0..80378) + cola sandbox +
-  cola del operador como APÉNDICE titulado "Cuenta del operador (sync
-  2026-12-18)"`. La cola sandbox está en `docs/historial/`; la cola del
-  operador permanece INTACTA al final del `moev/LEDGER.md` remoto (no se
-  sobrescribe a ciegas — regla A9).
-- **Delta de Cargo NO aplicado al árbol remoto** (decisión explícita): el
-  crate queda INERTE hasta aplicar el diff `iter36-moev-gateway-f0f1.diff`
-  (alta del miembro en Cargo.toml + deps nuevas en Cargo.lock; 77.513 B;
-  copias: sandbox `download/iter36-moev-gateway-f0f1.diff` y máquina del
-  operador). Sin el delta, cargo ignora el crate: los gates del árbol
-  sincronizado siguen intactos. Referencia `review/iter36-moev-gateway-f0f1.diff`
-  en los mensajes de commit = puntero al artefacto local, pendiente de
-  subir por tamaño de sesión.
+- **Receta de fusión del LEDGER — APLICADA en iter-38 (estado local,
+  pendiente de subir)**: frontera corregida y verificada byte a byte:
+  prefijo común = 80.379 B (la v2 registraba 0..80378; desajuste de 1);
+  cola del operador = 14.482 B sha256 `fa330b00…` MATCH con este registro;
+  cola canónica del sandbox = 22.629 B (el archivo de `docs/historial/` es
+  byte-exacto con sus primeros 22.004 B). `LEDGER_final` construido en
+  `iter38-stage/moev_LEDGER.md`: prefijo + cola sandbox (iter-32→38) +
+  APÉNDICE "Cuenta del operador (sync 2026-12-18)" con los 14.482 B
+  byte-intactos del operador en bloque cercado (regla A9). Destino:
+  `moev/LEDGER.md`.
+- **Delta de Cargo — PREPARADO en iter-38 (estado local, pendiente de
+  subir)**: hallazgo nuevo: el lock del sync del operador (52.616 B, 204
+  paquetes) NO es el baseline del diff iter-36 (patch falla 2/2 hunks;
+  git apply falla además en el pseudo-cabecera informativo del diff). El
+  delta REAL de Cargo.toml es UNA línea: `"crates/moev-gateway"` en
+  `workspace.members`. Decisión documentada en LEDGER iter-38: sustitución
+  ÍNTEGRA por el par canónico del sandbox (Cargo.toml 1.322 B sha256
+  `5aec1ad4…`; Cargo.lock 62.924 B sha256 `313f8ca1…`, 231 paquetes, +27
+  deps del gateway) — el estado con el que iter-36 selló 21 tests gateway +
+  regresión workspace 209 passed. Destino: `moev/Cargo.toml` y
+  `moev/Cargo.lock`. El diff va además a `review/iter36-moev-gateway-f0f1.diff`.
+- **Estado del push**: BLOQUEADO en la sesión iter-38 (canal de escritura
+  GitHub sin respuesta tras intentos repetidos; lectura pública OK). Todo
+  el material está sellado con MANIFEST en `iter38-stage/` del sandbox;
+  el push es UN paso siguiendo `iter38-stage/PUSH_PLAN.md`. Tras el push,
+  la máquina del operador ejecuta sus gates al hacer pull (`cargo test
+  --locked --workspace` con el gateway ya activo) y se anclan los commits
+  en la entrada iter-38 del LEDGER.
 
 ## 5. Protocolo anti-reciclaje para cualquier sesión futura
 
@@ -156,5 +163,6 @@ factura, el motor distribuye y verifica. Ambas comparten `moev_core`.
   gateway (iter-36).
 - Commits de la fusión iter-37: `a630bb83` (MEMORIA v1) · `622480c0` +
   `9e3fe3c1` (crate gateway, 11/11 blobs OK) · `5720187` (evidencia +
-  contrato F2) · este commit (cola del LEDGER + MEMORIA v2).
+  contrato F2) · `5226ed65` (cola del LEDGER + MEMORIA v2 raíz) · este
+  commit (copia canónica en docs/).
 - Sync del operador: `eb11ba57` (árbol 589 ficheros + CI de raíz).

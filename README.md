@@ -1,3 +1,11 @@
+# [ARCHIVADO / ARCHIVED] — MoEV se ha movido a [Forja-orca/MoEV-V2](https://github.com/Forja-orca/MoEV-V2)
+
+> **Español:** Este repositorio es un archivo histórico de solo lectura (sin los parches de seguridad ni el motor endurecido actuales). **El único producto activo y público vive en [https://github.com/Forja-orca/MoEV-V2](https://github.com/Forja-orca/MoEV-V2).** No uses este árbol en producción.
+>
+> **English:** This repository is a read-only historical archive (missing current security fixes and hardened engine updates). **The single active, public repository is [https://github.com/Forja-orca/MoEV-V2](https://github.com/Forja-orca/MoEV-V2).** Do not deploy this legacy tree.
+
+---
+
 # MoEV — motor de inferencia MoE distribuida (Rust)
 
 Repositorio público del proyecto MoEV (HotStuff / Ledger / DHT / PoW /
